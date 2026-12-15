@@ -274,7 +274,10 @@
   ];
   $("#contact-info").innerHTML = rows.filter((r) => r[1]).map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join("");
   if (S.storefront) {
-    $("#storefront").innerHTML = `<img src="images/${esc(S.storefront)}" alt="หน้าร้าน ${esc(S.name)}" loading="lazy"><figcaption>หน้าตึกโรงงาน</figcaption>`;
+    const sfSrc = `images/${esc(S.storefront)}?v=2570`;
+    const sfEl = $("#storefront");
+    sfEl.innerHTML = `<img src="${sfSrc}" alt="หน้าร้าน ${esc(S.name)}" loading="lazy"><figcaption>หน้าตึกโรงงาน (1014/47-49)<small>กดที่รูปเพื่อดูภาพใหญ่</small></figcaption>`;
+    sfEl.addEventListener("click", () => openSingleImage(sfSrc, `หน้าตึกโรงงาน ${S.name} (1014/47-49)`));
   }
   if (S.mapQuery) {
     $("#map-frame").src = "https://maps.google.com/maps?q=" + encodeURIComponent(S.mapQuery) + "&z=16&output=embed";
