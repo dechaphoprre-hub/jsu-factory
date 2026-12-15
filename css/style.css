@@ -102,7 +102,7 @@ img { max-width: 100%; display: block; }
   position: relative;
   background:
     linear-gradient(125deg, rgba(14, 31, 52, .93) 0%, rgba(20, 44, 73, .84) 55%, rgba(27, 94, 75, .74) 100%),
-    url("../images/cover.jpg") center / cover no-repeat,
+    url("../images/cover.jpg?v=2570-3") center / cover no-repeat,
     var(--navy-dark);
   color: #fff;
   padding: 64px 0 72px;
@@ -249,6 +249,59 @@ img { max-width: 100%; display: block; }
 .card .ic svg { width: 26px; height: 26px; }
 .card h3 { margin: 0 0 8px; font-size: 1.12rem; font-weight: 600; color: var(--navy); }
 .card p { margin: 0; color: var(--muted); font-size: .96rem; line-height: 1.55; }
+
+/* ---------- ภาพโรงงานและเครื่องจักรจริง ---------- */
+.factory-showcase {
+  margin-top: 38px;
+}
+.factory-showcase:empty { display: none; }
+.factory-head {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: 8px 16px; margin-bottom: 16px;
+}
+.factory-head h3 {
+  margin: 0; font-size: clamp(1.22rem, 2.6vw, 1.48rem);
+  font-weight: 700; color: var(--navy); line-height: 1.28;
+}
+.factory-hint {
+  font-size: .88rem; color: var(--muted); font-family: "Prompt", sans-serif;
+}
+.factory-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+}
+.factory-card {
+  display: flex; flex-direction: column; text-align: left;
+  padding: 0; border: 1px solid var(--line); border-radius: var(--radius);
+  overflow: hidden; background: #fff; box-shadow: var(--shadow);
+  cursor: zoom-in; transition: transform .18s, border-color .18s, box-shadow .18s;
+}
+.factory-card:hover {
+  transform: translateY(-2px); border-color: #b7c8da; box-shadow: var(--shadow-lg);
+}
+.factory-thumb {
+  position: relative; width: 100%; aspect-ratio: 16 / 10;
+  overflow: hidden; background: #0e1f34;
+}
+.factory-thumb img {
+  width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease;
+}
+.factory-card:hover .factory-thumb img { transform: scale(1.05); }
+.factory-tag {
+  position: absolute; top: 12px; left: 12px; font-style: normal;
+  font: 600 .76rem "Prompt", sans-serif; color: #fff;
+  background: rgba(14, 31, 52, .8); backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, .18);
+  padding: 4px 11px; border-radius: 999px;
+}
+.factory-body {
+  padding: 16px 18px 18px;
+}
+.factory-body h4 {
+  margin: 0 0 5px; font-size: 1.05rem; font-weight: 600; color: var(--navy); line-height: 1.35;
+}
+.factory-body p {
+  margin: 0; font-size: .92rem; color: var(--muted); line-height: 1.5; font-family: "Sarabun", sans-serif;
+}
 
 /* ---------- ขั้นตอนส่งงาน 4 ขั้น ---------- */
 .process-box {
@@ -600,6 +653,7 @@ img { max-width: 100%; display: block; }
 @media (max-width: 980px) {
   .hero-grid { grid-template-columns: 1fr; gap: 26px; }
   .services { grid-template-columns: repeat(2, 1fr); }
+  .factory-grid { grid-template-columns: repeat(2, 1fr); }
   .process-grid { grid-template-columns: repeat(2, 1fr); }
   .gallery { grid-template-columns: repeat(3, 1fr); }
 }
@@ -622,6 +676,9 @@ img { max-width: 100%; display: block; }
   .hero-stats { gap: 10px; }
   .section { padding: 52px 0; }
   .services { grid-template-columns: 1fr; gap: 12px; }
+  .factory-showcase { margin-top: 28px; }
+  .factory-grid { grid-template-columns: 1fr; gap: 14px; }
+  .factory-body { padding: 14px 15px 15px; }
   .process-box { padding: 20px 16px; }
   .process-grid { grid-template-columns: 1fr; gap: 10px; }
   .gallery { grid-template-columns: repeat(2, 1fr); gap: 10px; }

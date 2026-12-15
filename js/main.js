@@ -84,10 +84,38 @@
       `<a href="#works" class="trust-more" data-jump-brand="1">ดูรูปผลงานจริง →</a>`;
   }
 
-  // ---------- บริการ & ขั้นตอนการทำงาน ----------
+  // ---------- บริการ & ภาพโรงงานจริง & ขั้นตอนการทำงาน ----------
   $("#services-list").innerHTML = (S.services || [])
     .map((s) => `<article class="card"><div class="ic">${ICONS[s.icon] || ICONS.button}</div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></article>`)
     .join("");
+
+  if (S.factoryPhotos && S.factoryPhotos.length && $("#factory-showcase")) {
+    $("#factory-showcase").innerHTML = `
+      <div class="factory-head">
+        <div>
+          <span class="sec-kicker">REAL WORKSHOP & JUKI LINE</span>
+          <h3>ภาพเครื่องจักรและไลน์ผลิตจริงในโรงงาน</h3>
+        </div>
+        <span class="factory-hint">กดที่รูปเพื่อขยายดูภาพขนาดใหญ่</span>
+      </div>
+      <div class="factory-grid">
+        ${S.factoryPhotos
+          .map(
+            (p, i) => `<button type="button" class="factory-card" data-fi="${i}">
+              <div class="factory-thumb">
+                <img src="${esc(p.thumb || p.file)}?v=2570-3" alt="${esc(p.title)}" loading="lazy">
+                ${p.tag ? `<em class="factory-tag">${esc(p.tag)}</em>` : ""}
+              </div>
+              <div class="factory-body">
+                <h4>${esc(p.title)}</h4>
+                <p>${esc(p.caption)}</p>
+              </div>
+            </button>`
+          )
+          .join("")}
+      </div>
+    `;
+  }
 
   if (S.steps && $("#process-box")) {
     $("#process-box").innerHTML = `
@@ -274,37 +302,43 @@
   const lbNext = lb.querySelector(".lb-next");
   const lbCount = $("#lb-count");
   let idx = 0;
-  let singleMode = false;
+  let activeList = [];
   const openable = () => [...$("#gallery").querySelectorAll(".tile:not(.missing)")].map((t) => +t.dataset.i);
 
-  function show(i) {
-    const list = openable();
-    if (!list.length) return;
-    singleMode = false;
-    lbPrev.hidden = false;
-    lbNext.hidden = false;
-    idx = (i + list.length) % list.length;
-    const w = visible[list[idx]];
-    $("#lb-img").src = "images/works/" + w.file;
-    $("#lb-img").alt = w.caption || "";
-    $("#lb-cap").textContent = w.caption || "";
-    lbCount.textContent = `${idx + 1} / ${list.length}`;
-  }
-
-  function openSingleImage(src, caption) {
-    singleMode = true;
-    lbPrev.hidden = true;
-    lbNext.hidden = true;
-    $("#lb-img").src = src;
-    $("#lb-img").alt = caption || "";
-    $("#lb-cap").textContent = caption || "";
-    lbCount.textContent = "";
+  function renderLb(i) {
+    if (!activeList.length) return;
+    const multi = activeList.length > 1;
+    lbPrev.hidden = !multi;
+    lbNext.hidden = !multi;
+    idx = (i + activeList.length) % activeList.length;
+    const item = activeList[idx];
+    $("#lb-img").src = item.src;
+    $("#lb-img").alt = item.caption || "";
+    $("#lb-cap").textContent = item.caption || "";
+    lbCount.textContent = multi ? `${idx + 1} / ${activeList.length}` : "";
     lb.hidden = false;
     document.body.style.overflow = "hidden";
   }
 
+  function openSingleImage(src, caption) {
+    activeList = [{ src, caption }];
+    renderLb(0);
+  }
+
+  if (S.factoryPhotos && S.factoryPhotos.length) {
+    $("#factory-showcase")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".factory-card");
+      if (!btn) return;
+      activeList = S.factoryPhotos.map((p) => ({
+        src: `${p.file}?v=2570-3`,
+        caption: `${p.title} — ${p.caption}`,
+      }));
+      renderLb(+btn.dataset.fi);
+    });
+  }
+
   if (P && P.posterImage) {
-    const openPoster = () => openSingleImage(`${P.posterImage}?v=2570-2`, P.posterCaption || P.title);
+    const openPoster = () => openSingleImage(`${P.posterImage}?v=2570-3`, P.posterCaption || P.title);
     $("#poster-thumb")?.addEventListener("click", openPoster);
     $("#open-poster-btn")?.addEventListener("click", openPoster);
   }
@@ -312,29 +346,32 @@
   $("#gallery").addEventListener("click", (e) => {
     const t = e.target.closest(".tile:not(.missing)");
     if (!t) return;
-    lb.hidden = false;
-    document.body.style.overflow = "hidden";
-    show(openable().indexOf(+t.dataset.i));
+    const list = openable();
+    activeList = list.map((wi) => ({
+      src: "images/works/" + visible[wi].file,
+      caption: visible[wi].caption || "",
+    }));
+    renderLb(list.indexOf(+t.dataset.i));
   });
 
   function closeLb() { lb.hidden = true; document.body.style.overflow = ""; }
   lb.querySelector(".lb-close").onclick = closeLb;
-  lbPrev.onclick = () => { if (!singleMode) show(idx - 1); };
-  lbNext.onclick = () => { if (!singleMode) show(idx + 1); };
+  lbPrev.onclick = () => { if (activeList.length > 1) renderLb(idx - 1); };
+  lbNext.onclick = () => { if (activeList.length > 1) renderLb(idx + 1); };
   lb.addEventListener("click", (e) => { if (e.target === lb) closeLb(); });
   document.addEventListener("keydown", (e) => {
     if (lb.hidden) return;
     if (e.key === "Escape") closeLb();
-    if (!singleMode && e.key === "ArrowLeft") show(idx - 1);
-    if (!singleMode && e.key === "ArrowRight") show(idx + 1);
+    if (activeList.length > 1 && e.key === "ArrowLeft") renderLb(idx - 1);
+    if (activeList.length > 1 && e.key === "ArrowRight") renderLb(idx + 1);
   });
 
   let x0 = null;
   lb.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
   lb.addEventListener("touchend", (e) => {
-    if (x0 === null || singleMode) return;
+    if (x0 === null || activeList.length <= 1) return;
     const dx = e.changedTouches[0].clientX - x0;
-    if (Math.abs(dx) > 50) show(idx + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 50) renderLb(idx + (dx < 0 ? 1 : -1));
     x0 = null;
   });
 
