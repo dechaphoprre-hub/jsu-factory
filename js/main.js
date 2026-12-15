@@ -50,6 +50,87 @@
     .map((s) => `<div class="card"><div class="ic">${ICONS[s.icon] || ICONS.button}</div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`)
     .join("");
 
+  // ---------- อัตราค่าบริการ ----------
+  const P = S.pricing;
+  const pricingWrap = $("#pricing-content");
+  if (P && pricingWrap) {
+    const tiersHtml = (P.tiers || [])
+      .map(
+        (t) => `<article class="price-card${t.highlight ? " is-hero" : ""}">
+          <div class="price-head">
+            <h3>${esc(t.name)}</h3>
+            ${t.badge ? `<span class="price-tag">${esc(t.badge)}</span>` : ""}
+          </div>
+          <div class="price-val"><strong>${esc(t.price)}</strong><span>${esc(t.unit)}</span></div>
+          <p class="price-desc">${esc(t.desc)}</p>
+        </article>`
+      )
+      .join("");
+
+    const extrasHtml = (P.extras || [])
+      .map((x) => `<li><span>${esc(x.label)}</span><strong>${esc(x.price)}</strong></li>`)
+      .join("");
+
+    const notesHtml = (P.notes || []).map((n) => `<li>${esc(n)}</li>`).join("");
+
+    pricingWrap.innerHTML = `
+      <div class="pricing-head">
+        <div>
+          <h2>${esc(P.title)}</h2>
+          <p class="sub">${esc(P.unit)}</p>
+        </div>
+        ${P.period ? `<span class="period-badge">${esc(P.period)}</span>` : ""}
+      </div>
+
+      <div class="price-grid">${tiersHtml}</div>
+
+      <div class="price-meta">
+        <div class="price-box">
+          <h3>ค่าบริการเพิ่มเติม & เงื่อนไข</h3>
+          <ul class="extra-list">${extrasHtml}</ul>
+          <div class="delivery-pill">
+            <span class="pill-tag">${esc(P.deliveryBadge)}</span>
+            <span>${esc(P.deliveryText)}</span>
+          </div>
+          <div class="price-notes-row">
+            ${P.taxNote ? `<span class="tax-pill">${esc(P.taxNote)}</span>` : ""}
+            <ul class="note-list">${notesHtml}</ul>
+          </div>
+        </div>
+
+        <div class="policy-box">
+          <div>
+            <strong>${esc(P.countPolicyLine1)}</strong>
+            <span>${esc(P.countPolicyLine2)}</span>
+          </div>
+          <div class="policy-hit">${esc(P.countPolicyBadge)}</div>
+        </div>
+      </div>
+
+      ${
+        P.posterImage
+          ? `<div class="poster-wrap">
+              <div class="poster-head">
+                <div>
+                  <h3>ป้ายราคาฉบับเต็ม (สำหรับเซฟหรือส่งต่อ)</h3>
+                  <p>แตะที่ป้ายเพื่อขยายดูขนาดใหญ่ หรือดาวน์โหลดไฟล์ PDF ไปพิมพ์ได้ทันที</p>
+                </div>
+                <div class="poster-actions">
+                  <button type="button" class="btn btn-more" id="open-poster-btn">ดูป้ายขนาดใหญ่</button>
+                  ${P.posterPdf ? `<a class="btn btn-call" href="${esc(P.posterPdf)}" target="_blank" rel="noopener">ดาวน์โหลด PDF (A4)</a>` : ""}
+                </div>
+              </div>
+              <button type="button" class="poster-btn" id="poster-thumb" aria-label="กดดูป้ายราคาขนาดใหญ่">
+                <img src="${esc(P.posterImage)}" alt="${esc(P.posterCaption || P.title)}" loading="lazy">
+              </button>
+            </div>`
+          : ""
+      }
+    `;
+  } else if ($("#pricing")) {
+    $("#pricing").hidden = true;
+  }
+
   // ---------- แกลเลอรี ----------
   const works = S.works || [];
   const cats = [...new Set(works.map((w) => w.category).filter(Boolean))];
@@ -98,16 +179,37 @@
 
   // ---------- Lightbox ----------
   const lb = $("#lightbox");
+  const lbPrev = lb.querySelector(".lb-prev");
+  const lbNext = lb.querySelector(".lb-next");
   let idx = 0;
+  let singleMode = false;
   const openable = () => [...$("#gallery").querySelectorAll(".tile:not(.missing)")].map((t) => +t.dataset.i);
   function show(i) {
     const list = openable();
     if (!list.length) return;
+    singleMode = false;
+    lbPrev.hidden = false;
+    lbNext.hidden = false;
     idx = (i + list.length) % list.length;
     const w = visible[list[idx]];
     $("#lb-img").src = "images/works/" + w.file;
     $("#lb-img").alt = w.caption || "";
     $("#lb-cap").textContent = w.caption || "";
+  }
+  function openSingleImage(src, caption) {
+    singleMode = true;
+    lbPrev.hidden = true;
+    lbNext.hidden = true;
+    $("#lb-img").src = src;
+    $("#lb-img").alt = caption || "";
+    $("#lb-cap").textContent = caption || "";
+    lb.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  if (P && P.posterImage) {
+    const openPoster = () => openSingleImage(P.posterImage, P.posterCaption || P.title);
+    $("#poster-thumb")?.addEventListener("click", openPoster);
+    $("#open-poster-btn")?.addEventListener("click", openPoster);
   }
   $("#gallery").addEventListener("click", (e) => {
     const t = e.target.closest(".tile:not(.missing)");
@@ -118,20 +220,20 @@
   });
   function closeLb() { lb.hidden = true; document.body.style.overflow = ""; }
   lb.querySelector(".lb-close").onclick = closeLb;
-  lb.querySelector(".lb-prev").onclick = () => show(idx - 1);
-  lb.querySelector(".lb-next").onclick = () => show(idx + 1);
+  lbPrev.onclick = () => { if (!singleMode) show(idx - 1); };
+  lbNext.onclick = () => { if (!singleMode) show(idx + 1); };
   lb.addEventListener("click", (e) => { if (e.target === lb) closeLb(); });
   document.addEventListener("keydown", (e) => {
     if (lb.hidden) return;
     if (e.key === "Escape") closeLb();
-    if (e.key === "ArrowLeft") show(idx - 1);
-    if (e.key === "ArrowRight") show(idx + 1);
+    if (!singleMode && e.key === "ArrowLeft") show(idx - 1);
+    if (!singleMode && e.key === "ArrowRight") show(idx + 1);
   });
   // ปัดซ้าย-ขวาบนมือถือ
   let x0 = null;
   lb.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
   lb.addEventListener("touchend", (e) => {
-    if (x0 === null) return;
+    if (x0 === null || singleMode) return;
     const dx = e.changedTouches[0].clientX - x0;
     if (Math.abs(dx) > 50) show(idx + (dx < 0 ? 1 : -1));
     x0 = null;
@@ -186,6 +288,8 @@
     "@type": "LocalBusiness",
     name: S.name,
     description: S.intro,
+    url: "https://dechaphoprre-hub.github.io/jsu-factory/",
+    priceRange: "฿0.80 - ฿1.00 / จุด",
     telephone: S.phone,
     address: S.address,
     openingHours: S.hours,
